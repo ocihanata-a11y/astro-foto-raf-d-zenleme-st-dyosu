@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nebula — Astro Görüntü Stüdyosu</title>
+  <style>
+    :root {
+      --ink: #18202a;
+      --paper: #eef1f4;
+      --paper-2: #f7f8fa;
+      --line: #dfe4e8;
+      --muted: #7a8591;
+      --violet: #6d5dfc;
+      --violet-soft: #eceaff;
+      --night: #11131a;
+      --night-2: #191c25;
+      --green: #42b883;
+    }
+
+    body.day-theme {
+      --paper: #eef1f4;
+      --paper-2: #f7f8fa;
+      --ink: #18202a;
+    }
+
+    body.night-theme {
+      --paper: #11141b;
+      --paper-2: #171a22;
+      --ink: #edf1f7;
+      --line: #2a303b;
+      --muted: #969fac;
+      --violet-soft: #27233f;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      overflow: hidden;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr);
+      height: 100vh;
+    }
+
+    .rail {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 10px;
+      background: #fff;
+      border-right: 1px solid var(--line);
+    }
+
+    .logo {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      margin-bottom: 14px;
+      border-radius: 14px;
+      background: var(--night);
+      color: #fff;
+      font-size: 21px;
+      box-shadow: 0 8px 20px rgba(17, 19, 26, .16);
+    }
+
+    .rail-button {
+      display: grid;
+      place-items: center;
+      width: 58px;
+      height: 58px;
+      border: 0;
+      border-radius: 15px;
+      background: transparent;
+      color: #929da8;
+      font-size: 20px;
+      transition: .18s;
+    }
+    .rail-button span {
+      display: block;
+      margin-top: 3px;
+      font-size: 9px;
+      font-weight: 700;
+    }
+    .rail-button.active {
+      background: var(--violet-soft);
+      color: var(--violet);
+    }
+    .rail-button:hover { background: #f3f4f6; color: var(--ink); }
+    .rail-button.active:hover { background: var(--violet-soft); color: var(--violet); }
+    .rail-spacer { flex: 1; }
+
+    .main {
+      position: relative;
+      display: grid;
+      grid-template-rows: 74px minmax(0, 1fr);
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 28px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(247, 248, 250, .94);
+      backdrop-filter: blur(12px);
+    }
+    .title-wrap { min-width: 220px; }
+    .title-wrap h1 { margin: 0; font-size: 18px; letter-spacing: -.3px; }
+    .title-wrap p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .clock {
+      min-width: 82px;
+      color: var(--muted);
+      text-align: right;
+      font-size: 10px;
+      line-height: 1.3;
+    }
+    .clock strong {
+      display: block;
+      color: var(--ink);
+      font-size: 12px;
+    }
+
+    .theme-button {
+      width: 40px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+    }
+    .ghost-button, .primary-button, .micro-button {
+      height: 40px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .ghost-button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      padding: 0 13px;
+    }
+    .primary-button {
+      border: 0;
+      background: var(--violet);
+      color: #fff;
+      padding: 0 15px;
+      box-shadow: 0 8px 18px rgba(109, 93, 252, .22);
+    }
+    .micro-button {
+      border: 1px solid #dad6ff;
+      background: #f4f2ff;
+      color: #5549d8;
+      padding: 0 13px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: minmax(440px, 1fr) 320px;
+      min-height: 0;
+    }
+
+    .stage-column {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: minmax(360px, 1fr) 190px;
+      border-right: 1px solid var(--line);
+    }
+
+    .stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 1px 1px, rgba(255,255,255,.055) 1px, transparent 0),
+        var(--night);
+      background-size: 18px 18px;
+    }
+
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 22px;
+      border: 1px solid rgba(255,255,255,.035);
+      border-radius: 14px;
+      pointer-events: none;
+    }
+
+    .dropzone {
+      position: relative;
+      z-index: 2;
+      width: min(520px, calc(100% - 80px));
+      min-height: 260px;
+      display: grid;
+      place-items: center;
+      border: 1px dashed rgba(255,255,255,.22);
+      border-radius: 18px;
+      background: rgba(25,28,37,.72);
+      color: #9da4af;
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+    .dropzone.dragging { border-color: #9388ff; background: rgba(71,64,120,.28); }
+    .dropzone.hidden { display: none; }
+    .drop-icon {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 18px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #252936;
+      color: #fff;
+      font-size: 27px;
+      box-shadow: 0 12px 30px rgba(0,0,0,.22);
+    }
+    .dropzone h2 { margin: 0 0 7px; color: #fff; font-size: 17px; }
+    .dropzone p { margin: 0 0 18px; font-size: 12px; }
+
+    .upload-button {
+      border: 0;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      height: 38px;
+      padding: 0 14px;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    #mainImage {
+      display: none;
+      max-width: calc(100% - 72px);
+      max-height: calc(100% - 72px);
+      object-fit: contain;
+      border-radius: 4px;
+      box-shadow: 0 26px 70px rgba(0,0,0,.48);
+      transition: filter .16s, transform .16s;
+    }
+    #mainImage.visible { display: block; }
+
+    .stage-tools {
+      position: absolute;
+      z-index: 4;
+      left: 24px;
+      bottom: 18px;
+      display: none;
+      gap: 5px;
+      padding: 5px;
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 11px;
+      background: rgba(20,22,29,.88);
+      backdrop-filter: blur(10px);
+    }
+    .stage-tools.visible { display: flex; }
+    .stage-tool {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: #aab1bd;
+      font-size: 14px;
+    }
+    .stage-tool:hover { background: #2a2e39; color: #fff; }
+
+    .zoom-control {
+      position: absolute;
+      z-index: 4;
+      right: 24px;
+      bottom: 24px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      color: #bdc3cc;
+      font-size: 10px;
+    }
+    .zoom-control.visible { display: flex; }
+    .zoom-control input { width: 92px; accent-color: var(--violet); }
+
+    .strip {
+      display: grid;
+      grid-template-columns: 178px minmax(0, 1fr);
+      gap: 14px;
+      min-width: 0;
+      padding: 14px 18px;
+      background: #fff;
+    }
+    .library-panel { min-width: 0; }
+    .panel-title {
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+    }
+    .panel-title span { color: var(--muted); font-size: 10px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+    .thumbs {
+      display: flex;
+      gap: 8px;
+      height: 126px;
+      overflow-x: auto;
+    }
+    .thumb {
+      position: relative;
+      flex: 0 0 132px;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0d0f14;
+      padding: 0;
+    }
+    .thumb.active { border-color: var(--violet); }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb small {
+      position: absolute;
+      left: 7px;
+      bottom: 6px;
+      max-width: calc(100% - 14px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #fff;
+      font-size: 9px;
+      text-shadow: 0 1px 4px #000;
+    }
+
+    .histogram {
+      min-width: 0;
+    }
+    .histogram-box {
+      height: 126px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background:
+        linear-gradient(rgba(24,32,42,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(24,32,42,.035) 1px, transparent 1px),
+        #fbfcfd;
+      background-size: 18px 18px;
+      overflow: hidden;
+    }
+    .histogram-box svg { width: 100%; height: 100%; display: block; }
+
+    .inspector {
+      min-height: 0;
+      overflow-y: auto;
+      background: var(--paper-2);
+    }
+    .inspector-head {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .inspector-head h2 { margin: 0; font-size: 13px; }
+    .status-dot { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; }
+    .status-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+    .micro-card {
+      margin: 14px;
+      border: 1px solid #ddd9ff;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #f7f6ff, #eeebff);
+      padding: 15px;
+    }
+    .micro-card .badge {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      border-radius: 999px;
+      background: #fff;
+      color: #6658dc;
+      padding: 0 8px;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+    .micro-card h3 { margin: 12px 0 5px; font-size: 14px; }
+    .micro-card p { margin: 0 0 13px; color: #727b86; font-size: 11px; line-height: 1.55; }
+    .micro-card a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 38px;
+      border-radius: 8px;
+      background: #6658dc;
+      color: #fff;
+      padding: 0 11px;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .edit-section {
+      border-top: 1px solid var(--line);
+      padding: 14px 20px;
+    }
+    .edit-section h3 {
+      margin: 0 0 10px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+    }
+    .control {
+      display: grid;
+      grid-template-columns: 78px minmax(0,1fr) 34px;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+    }
+    .control label { color: var(--muted); font-size: 10px; }
+    .control output { text-align: right; font-size: 10px; color: #4d5662; }
+    .control input { width: 100%; accent-color: var(--violet); }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 10px;
+    }
+    .detail span {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--muted);
+      font-size: 8px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+    .detail b {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 26px;
+      bottom: 24px;
+      z-index: 20;
+      transform: translateY(12px);
+      opacity: 0;
+      pointer-events: none;
+      border: 1px solid #dddfe4;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      padding: 12px 14px;
+      font-size: 11px;
+      box-shadow: 0 14px 36px rgba(20,24,32,.16);
+      transition: .22s;
+    }
+    .toast.visible { transform: translateY(0); opacity: 1; }
+
+    body.night-theme .rail,
+    body.night-theme .topbar,
+    body.night-theme .strip,
+    body.night-theme .gallery-card,
+    body.night-theme .publish-card,
+    body.night-theme .toast,
+    body.night-theme .ghost-button,
+    body.night-theme .theme-button {
+      background: #171a22;
+    }
+    body.night-theme .inspector,
+    body.night-theme .gallery-view {
+      background: #11141b;
+    }
+    body.night-theme .rail-button:hover,
+    body.night-theme .histogram-box,
+    body.night-theme .publish-name {
+      background: #1d212a;
+    }
+    body.night-theme .rail-button.active {
+      background: #29253f;
+    }
+    body.night-theme .micro-card {
+      background: linear-gradient(135deg, #1d1b2d, #25233a);
+      border-color: #3a3656;
+    }
+    body.night-theme .micro-card p,
+    body.night-theme .gallery-card p {
+      color: #aab1bd;
+    }
+    body.night-theme .gallery-card,
+    body.night-theme .publish-card,
+    body.night-theme .micro-card,
+    body.night-theme .histogram-box,
+    body.night-theme .publish-name,
+    body.night-theme .toast {
+      border-color: #303642;
+    }
+
+    .publish-card {
+      margin: 14px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #fff;
+      padding: 14px;
+    }
+    .publish-card h3 { margin: 0 0 8px; font-size: 13px; }
+    .publish-card p { margin: 0 0 10px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .consent-row {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      align-items: start;
+      gap: 7px;
+      margin: 10px 0;
+      color: #647080;
+      font-size: 9px;
+      line-height: 1.45;
+    }
+    .consent-row input { margin: 2px 0 0; accent-color: var(--violet); }
+    .publish-name {
+      width: 100%;
+      height: 36px;
+      margin-bottom: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fafafa;
+      color: var(--ink);
+      padding: 0 10px;
+      font-size: 11px;
+      outline: none;
+    }
+    .publish-button {
+      width: 100%;
+      height: 38px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--violet);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .gallery-view {
+      position: absolute;
+      z-index: 10;
+      top: 74px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: none;
+      grid-template-columns: 1fr;
+      overflow-y: auto;
+      background: #f4f6f8;
+      padding: 24px 28px 36px;
+    }
+    .gallery-view.visible { display: block; }
+    .gallery-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .gallery-heading h2 { margin: 0 0 5px; font-size: 23px; letter-spacing: -.5px; }
+    .gallery-heading p { margin: 0; color: var(--muted); font-size: 11px; }
+    .gallery-heading button { height: 38px; }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .gallery-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 8px 22px rgba(27,32,40,.055);
+    }
+    .gallery-card img {
+      width: 100%;
+      aspect-ratio: 1.35;
+      display: block;
+      object-fit: cover;
+      background: #11131a;
+    }
+    .gallery-info { padding: 12px 13px 13px; }
+    .gallery-info h3 { margin: 0 0 4px; font-size: 12px; }
+    .gallery-info p { margin: 0; color: var(--muted); font-size: 9px; }
+    .gallery-empty {
+      grid-column: 1 / -1;
+      min-height: 300px;
+      display: grid;
+      place-items: center;
+      border: 1px dashed #ccd3da;
+      border-radius: 14px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.7;
+      font-size: 12px;
+    }
+
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 68px minmax(0,1fr); }
+      .rail { padding-inline: 5px; }
+      .rail-button { width: 52px; }
+      .content { grid-template-columns: minmax(380px,1fr) 280px; }
+      .gallery-grid { grid-template-columns: repeat(2, minmax(180px,1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <nav class="rail" aria-label="Ana menü">
+      <div class="logo">✦</div>
+      <button class="rail-button active" title="Çalışma alanı"><b>◫</b><span>Düzenle</span></button>
+      <button class="rail-button" title="Topluluk sergisi"><b>▦</b><span>Topluluk</span></button>
+      <button class="rail-button" title="Astro hedefleri"><b>⌖</b><span>Hedefler</span></button>
+      <button class="rail-button" title="Yüklemeler"><b>↑</b><span>Yükle</span></button>
+      <div class="rail-spacer"></div>
+      <button class="rail-button" title="Ayarlar"><b>⚙</b><span>Ayarlar</span></button>
+    </nav>
+
+    <section class="main">
+      <header class="topbar">
+        <div class="title-wrap">
+          <h1>Nebula</h1>
+          <p id="projectName">Yeni astro görüntü çalışması</p>
+        </div>
+        <div class="top-actions">
+          <div class="clock" id="clock">
+            <strong id="clockTime">--:--</strong>
+            <span id="clockMode">Gündüz modu</span>
+          </div>
+          <button class="ghost-button theme-button" id="themeToggle" title="Gündüz/gece temasını değiştir">◐</button>
+          <a class="micro-button" href="https://mo-www.cfa.harvard.edu/cgi-bin/OWN/Own.pl" target="_blank" rel="noopener">
+            <b>●</b> MicroObservatory
+          </a>
+          <button class="ghost-button" id="openFileTop">Dosya Aç</button>
+          <button class="primary-button" id="exportImage">Dışa Aktar</button>
+        </div>
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/tiff,image/*" hidden>
+      </header>
+
+      <div class="content">
+        <section class="stage-column">
+          <div class="stage" id="stage">
+            <div class="dropzone" id="dropzone">
+              <div>
+                <div class="drop-icon">↑</div>
+                <h2>Astro fotoğrafınızı ekleyin</h2>
+                <p>Dosyayı sürükleyip bırakın veya bilgisayarınızdan seçin</p>
+                <button class="upload-button" id="uploadButton">Görüntü Seç</button>
+              </div>
+            </div>
+
+            <img id="mainImage" alt="Seçili astro görüntüsü">
+
+            <div class="stage-tools" id="stageTools">
+              <button class="stage-tool" title="Seç">↖</button>
+              <button class="stage-tool" title="Büyüt">⌕</button>
+              <button class="stage-tool" title="Taşı">✥</button>
+              <button class="stage-tool" title="Kırp">⌗</button>
+            </div>
+
+            <div class="zoom-control" id="zoomControl">
+              <span id="zoomValue">100%</span>
+              <input id="zoomRange" type="range" min="30" max="180" value="100">
+            </div>
+          </div>
+
+          <div class="strip">
+            <div class="library-panel">
+              <div class="panel-title">Dosyalar <span id="fileCount">0</span></div>
+              <div class="thumbs" id="thumbs"></div>
+            </div>
+            <div class="histogram">
+              <div class="panel-title">Histogram <span>RGB</span></div>
+              <div class="histogram-box">
+                <svg viewBox="0 0 600 140" preserveAspectRatio="none" aria-label="RGB histogramı">
+                  <path d="M0 140 C20 138 38 123 58 112 C78 101 88 74 115 68 C145 61 160 74 180 94 C202 115 230 128 260 132 C320 139 390 137 600 140" fill="none" stroke="#ef6a7d" stroke-width="2" opacity=".85"/>
+                  <path d="M0 140 C28 136 44 118 70 97 C96 76 118 82 142 105 C166 128 215 132 260 135 C340 140 430 138 600 140" fill="none" stroke="#55b989" stroke-width="2" opacity=".85"/>
+                  <path d="M0 140 C18 133 34 112 52 88 C70 64 96 63 122 83 C148 104 164 126 214 134 C280 144 390 139 600 140" fill="none" stroke="#629de8" stroke-width="2" opacity=".85"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="inspector">
+          <div class="inspector-head">
+            <h2>Görüntü ayarları</h2>
+            <div class="status-dot">Hazır</div>
+          </div>
+
+          <div class="micro-card">
+            <span class="badge">Uzaktan teleskop</span>
+            <h3>MicroObservatory</h3>
+            <p>Smithsonian ve Harvard'ın kontrol edilebilir robot teleskoplarıyla yeni görüntü çekin.</p>
+            <a href="https://mo-www.cfa.harvard.edu/cgi-bin/OWN/Own.pl" target="_blank" rel="noopener">
+              Teleskopu Aç <span>↗</span>
+            </a>
+          </div>
+
+          <section class="publish-card">
+            <h3>Topluluk Sergisi</h3>
+            <p>Fotoğrafınızı düzenledikten sonra sergileyin. İlk sürümde paylaşım bu cihazın topluluk alanında saklanır.</p>
+            <input class="publish-name" id="publishName" placeholder="Gösterilecek ad (isteğe bağlı)">
+            <label class="consent-row">
+              <input type="checkbox" id="publishConsent">
+              <span>Bu fotoğrafı kendi irademle sergilemeye, düzenlenmiş hâliyle topluluk önizlemesinde kullanılmaya izin veriyorum.</span>
+            </label>
+            <button class="publish-button" id="publishImage">Sergiye Gönder</button>
+          </section>
+
+          <section class="edit-section">
+            <h3>Işık ve renk</h3>
+            <div class="control"><label>Parlaklık</label><input data-filter="brightness" type="range" min="40" max="160" value="100"><output>100</output></div>
+            <div class="control"><label>Kontrast</label><input data-filter="contrast" type="range" min="40" max="160" value="100"><output>100</output></div>
+            <div class="control"><label>Doygunluk</label><input data-filter="saturate" type="range" min="0" max="200" value="100"><output>100</output></div>
+            <div class="control"><label>Sıcaklık</label><input data-filter="temperature" type="range" min="-100" max="100" value="0"><output>0</output></div>
+          </section>
+
+          <section class="edit-section">
+            <h3>Temizleme</h3>
+            <div class="control"><label>Bulanıklık</label><input data-filter="blur" type="range" min="0" max="10" value="0"><output>0</output></div>
+            <div class="control"><label>Gürültü</label><input data-filter="noise" type="range" min="0" max="100" value="0"><output>0</output></div>
+          </section>
+
+          <section class="edit-section">
+            <h3>Dosya detayları</h3>
+            <div class="details-grid">
+              <div class="detail"><span>Dosya adı</span><b id="metaName">—</b></div>
+              <div class="detail"><span>Dosya boyutu</span><b id="metaSize">—</b></div>
+              <div class="detail"><span>Çözünürlük</span><b id="metaResolution">—</b></div>
+              <div class="detail"><span>Dosya türü</span><b id="metaType">—</b></div>
+              <div class="detail"><span>Değiştirilme</span><b id="metaDate">—</b></div>
+              <div class="detail"><span>EXIF</span><b id="metaExif">Okunmadı</b></div>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <section class="gallery-view" id="galleryView">
+        <div class="gallery-heading">
+          <div>
+            <h2>Topluluk Sergisi</h2>
+            <p>Kullanıcıların kendi isteğiyle paylaştığı düzenlenmiş astro fotoğrafları</p>
+          </div>
+          <button class="ghost-button" id="backToEditor">Çalışmaya Dön</button>
+        </div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </section>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const dropzone = document.getElementById("dropzone");
+    const mainImage = document.getElementById("mainImage");
+    const thumbs = document.getElementById("thumbs");
+    const stageTools = document.getElementById("stageTools");
+    const zoomControl = document.getElementById("zoomControl");
+
+    const captures = [];
+    let activeIndex = -1;
+
+    function applyTheme(theme) {
+      document.body.classList.toggle("night-theme", theme === "night");
+      document.body.classList.toggle("day-theme", theme === "day");
+      document.getElementById("clockMode").textContent = theme === "night" ? "Karanlık modu" : "Gündüz modu";
+      document.getElementById("themeToggle").textContent = theme === "night" ? "☀" : "◐";
+    }
+
+    function automaticTheme() {
+      const hour = new Date().getHours();
+      return hour >= 7 && hour < 18 ? "day" : "night";
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clockTime").textContent = now.toLocaleTimeString("tr-TR", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    let preferredTheme = localStorage.getItem("nebula-theme");
+    applyTheme(preferredTheme || automaticTheme());
+    updateClock();
+    setInterval(updateClock, 30000);
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const current = document.body.classList.contains("night-theme") ? "night" : "day";
+      const next = current === "night" ? "day" : "night";
+      preferredTheme = next;
+      localStorage.setItem("nebula-theme", next);
+      applyTheme(next);
+      showToast(next === "night" ? "Karanlık tema açıldı" : "Gündüz tema açıldı");
+    });
+
+    function openPicker() {
+      fileInput.click();
+    }
+
+    document.getElementById("openFileTop").addEventListener("click", openPicker);
+    document.getElementById("uploadButton").addEventListener("click", openPicker);
+    document.querySelector('[title="Yüklemeler"]').addEventListener("click", openPicker);
+
+    ["dragenter", "dragover"].forEach(name => {
+      dropzone.addEventListener(name, event => {
+        event.preventDefault();
+        dropzone.classList.add("dragging");
+      });
+    });
+    ["dragleave", "drop"].forEach(name => {
+      dropzone.addEventListener(name, event => {
+        event.preventDefault();
+        dropzone.classList.remove("dragging");
+      });
+    });
+    dropzone.addEventListener("drop", event => {
+      if (event.dataTransfer.files.length) loadFile(event.dataTransfer.files[0]);
+    });
+
+    fileInput.addEventListener("change", event => {
+      if (event.target.files.length) loadFile(event.target.files[0]);
+      event.target.value = "";
+    });
+
+    function loadFile(file) {
+      if (!file.type.startsWith("image/")) {
+        showToast("Lütfen bir görüntü dosyası seçin");
+        return;
+      }
+
+      const url = URL.createObjectURL(file);
+      const capture = {
+        name: file.name,
+        type: file.type || "Bilinmeyen tür",
+        size: formatBytes(file.size),
+        date: file.lastModified ? new Date(file.lastModified).toLocaleString("tr-TR") : "—",
+        url
+      };
+      captures.push(capture);
+      activeIndex = captures.length - 1;
+      selectCapture(activeIndex);
+    }
+
+    function selectCapture(index) {
+      activeIndex = index;
+      const capture = captures[index];
+      mainImage.src = capture.url;
+      mainImage.classList.add("visible");
+      dropzone.classList.add("hidden");
+      stageTools.classList.add("visible");
+      zoomControl.classList.add("visible");
+
+      document.getElementById("projectName").textContent = capture.name;
+      document.getElementById("metaName").textContent = capture.name;
+      document.getElementById("metaSize").textContent = capture.size;
+      document.getElementById("metaType").textContent = capture.type;
+      document.getElementById("metaDate").textContent = capture.date;
+      document.getElementById("metaResolution").textContent = "Okunuyor...";
+
+      mainImage.onload = () => {
+        capture.width = mainImage.naturalWidth;
+        capture.height = mainImage.naturalHeight;
+        document.getElementById("metaResolution").textContent = `${capture.width} × ${capture.height}`;
+      };
+
+      renderThumbs();
+    }
+
+    function renderThumbs() {
+      thumbs.innerHTML = "";
+      captures.forEach((capture, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "thumb" + (index === activeIndex ? " active" : "");
+        const img = document.createElement("img");
+        img.src = capture.url;
+        img.alt = capture.name;
+        const name = document.createElement("small");
+        name.textContent = capture.name;
+        button.append(img, name);
+        button.addEventListener("click", () => selectCapture(index));
+        thumbs.appendChild(button);
+      });
+      document.getElementById("fileCount").textContent = captures.length;
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    document.querySelectorAll("[data-filter]").forEach(input => {
+      input.addEventListener("input", () => {
+        input.nextElementSibling.textContent = input.value;
+        applyFilters();
+      });
+    });
+
+    function applyFilters() {
+      const value = name => document.querySelector(`[data-filter="${name}"]`).value;
+      const brightness = value("brightness");
+      const contrast = value("contrast");
+      const saturate = value("saturate");
+      const blur = value("blur");
+      mainImage.style.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%) blur(${blur}px)`;
+    }
+
+    document.getElementById("zoomRange").addEventListener("input", event => {
+      const percent = event.target.value;
+      document.getElementById("zoomValue").textContent = percent + "%";
+      mainImage.style.transform = `scale(${percent / 100})`;
+    });
+
+    document.getElementById("exportImage").addEventListener("click", () => {
+      if (activeIndex < 0) {
+        showToast("Önce bir görüntü yükleyin");
+        return;
+      }
+      const canvas = createRenderedCanvas();
+      const link = document.createElement("a");
+      const baseName = captures[activeIndex].name.replace(/\.[^.]+$/, "");
+      link.download = baseName + "-nebula.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("Görüntü PNG olarak dışa aktarılıyor");
+    });
+
+    function createRenderedCanvas() {
+      const canvas = document.createElement("canvas");
+      canvas.width = mainImage.naturalWidth;
+      canvas.height = mainImage.naturalHeight;
+      const context = canvas.getContext("2d");
+      context.filter = mainImage.style.filter || "none";
+      context.drawImage(mainImage, 0, 0);
+      return canvas;
+    }
+
+    let galleryPosts = [];
+    try {
+      galleryPosts = JSON.parse(localStorage.getItem("nebula-gallery") || "[]");
+    } catch {
+      galleryPosts = [];
+    }
+
+    document.getElementById("publishImage").addEventListener("click", () => {
+      if (activeIndex < 0) {
+        showToast("Önce bir görüntü yükleyin");
+        return;
+      }
+      if (!document.getElementById("publishConsent").checked) {
+        showToast("Sergiye gönderim için onay vermeniz gerekiyor");
+        return;
+      }
+
+      const canvas = createRenderedCanvas();
+      const post = {
+        title: document.getElementById("publishName").value.trim() || captures[activeIndex].name,
+        author: "İsimsiz stüdyo",
+        date: new Date().toLocaleDateString("tr-TR"),
+        image: canvas.toDataURL("image/jpeg", .78)
+      };
+
+      galleryPosts.unshift(post);
+      try {
+        localStorage.setItem("nebula-gallery", JSON.stringify(galleryPosts));
+        document.getElementById("publishConsent").checked = false;
+        renderGallery();
+        showToast("Görüntü ilham sergisine eklendi");
+      } catch {
+        galleryPosts.shift();
+        showToast("Depolama alanı dolu; daha küçük bir görüntü deneyin");
+      }
+    });
+
+    function renderGallery() {
+      const grid = document.getElementById("galleryGrid");
+      grid.innerHTML = "";
+      if (galleryPosts.length === 0) {
+        grid.innerHTML = '<div class="gallery-empty">Henüz sergilenen fotoğraf yok<br>İlk ilhamı siz paylaşabilirsiniz</div>';
+        return;
+      }
+      galleryPosts.forEach(post => {
+        const card = document.createElement("article");
+        card.className = "gallery-card";
+        const image = document.createElement("img");
+        image.src = post.image;
+        image.alt = post.title;
+        const info = document.createElement("div");
+        info.className = "gallery-info";
+        const title = document.createElement("h3");
+        title.textContent = post.title;
+        const meta = document.createElement("p");
+        meta.textContent = `${post.author} · ${post.date}`;
+        info.append(title, meta);
+        card.append(image, info);
+        grid.appendChild(card);
+      });
+    }
+
+    function showGallery() {
+      renderGallery();
+      document.getElementById("galleryView").classList.add("visible");
+    }
+
+    function hideGallery() {
+      document.getElementById("galleryView").classList.remove("visible");
+    }
+
+    document.querySelectorAll(".rail-button").forEach(button => {
+      button.addEventListener("click", () => {
+        if (button.title === "Yüklemeler") return;
+        document.querySelectorAll(".rail-button").forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
+        if (button.title === "Topluluk sergisi") showGallery();
+        else hideGallery();
+      });
+    });
+    document.getElementById("backToEditor").addEventListener("click", () => {
+      hideGallery();
+      document.querySelectorAll(".rail-button").forEach(item => item.classList.remove("active"));
+      document.querySelector('[title="Çalışma alanı"]').classList.add("active");
+    });
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("visible");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("visible"), 2200);
+    }
+
+    window.addEventListener("dragover", event => event.preventDefault());
+    window.addEventListener("drop", event => event.preventDefault());
+  </script>
+</body>
+</html>
